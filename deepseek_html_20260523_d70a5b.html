@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>İlay Tekstil - Sayaç Takip Programı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f0f2f5 0%, #e0e5ec 100%);
+            min-height: 100vh;
+            padding: 24px;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 28px;
+            padding: 16px 32px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .logo-area { display: flex; align-items: center; gap: 16px; }
+        .logo-icon { width: 60px; height: 60px; background: linear-gradient(135deg, #e8c547, #d4a017); border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+        .logo-text h1 { font-size: 1.8rem; font-weight: 700; color: white; }
+        .logo-text p { color: #e8c547; font-size: 0.8rem; }
+        .badge { background: rgba(232,197,71,0.2); border: 1px solid #e8c547; border-radius: 20px; padding: 8px 16px; color: #e8c547; font-size: 0.8rem; }
+        
+        .main-card { background: white; border-radius: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.08); overflow: hidden; }
+        .main-tabs { display: flex; background: #f8f9fa; border-bottom: 2px solid #e9ecef; padding: 0 20px; flex-wrap: wrap; }
+        .main-tab-btn { padding: 14px 28px; background: none; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; color: #6c757d; position: relative; }
+        .main-tab-btn:hover { color: #e8c547; }
+        .main-tab-btn.active { color: #e8c547; }
+        .main-tab-btn.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 3px; background: linear-gradient(135deg, #e8c547, #d4a017); border-radius: 3px; }
+        .main-tab-content { display: none; padding: 24px; }
+        .main-tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .sub-tabs { display: flex; background: white; border-bottom: 1px solid #e9ecef; margin-bottom: 20px; flex-wrap: wrap; }
+        .sub-tab-btn { padding: 10px 20px; background: none; border: none; font-size: 0.85rem; font-weight: 500; cursor: pointer; color: #6c757d; border-bottom: 2px solid transparent; }
+        .sub-tab-btn:hover { color: #e8c547; }
+        .sub-tab-btn.active { color: #e8c547; border-bottom-color: #e8c547; }
+        .sub-tab-content { display: none; }
+        .sub-tab-content.active { display: block; animation: fadeIn 0.3s; }
+        
+        .two-columns { display: flex; gap: 24px; min-height: 520px; }
+        .sayaç-panel { width: 280px; background: #f8f9fa; border-radius: 20px; padding: 16px; height: 520px; overflow-y: auto; }
+        .sayaç-panel h3 { font-size: 1rem; font-weight: 600; color: #2c3e50; text-align: center; padding-bottom: 8px; border-bottom: 2px solid #e9ecef; margin-bottom: 16px; }
+        .sayaç-grup { margin-bottom: 20px; background: white; border-radius: 16px; padding: 8px; border: 1px solid #e9ecef; }
+        .sayaç-grup-baslik { font-size: 0.8rem; font-weight: 600; color: #e8c547; margin-bottom: 8px; padding: 6px 8px; background: #f0f4f8; border-radius: 12px; }
+        .sayaç-item { width: 100%; padding: 8px 12px; margin-bottom: 6px; background: white; color: #2c3e50; border: 1px solid #e9ecef; border-radius: 10px; cursor: pointer; font-size: 0.8rem; font-weight: 500; transition: all 0.2s; }
+        .sayaç-item:hover { background: #f0f4f8; border-color: #e8c547; }
+        .sayaç-item.active { background: linear-gradient(135deg, #e8c547, #d4a017); color: white; }
+        
+        .giris-panel { flex: 1; background: white; border-radius: 20px; padding: 20px; height: 520px; overflow-y: auto; border: 1px solid #e9ecef; }
+        .sayaç-baslik { font-size: 1.3rem; font-weight: 700; color: #2c3e50; text-align: center; margin-bottom: 20px; }
+        .carpan-bilgi { background: #fff8e7; border-radius: 16px; padding: 12px 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #e8c547; }
+        .carpan-btn { background: #e8c547; color: #1a1a2e; border: none; padding: 6px 16px; border-radius: 10px; cursor: pointer; }
+        .form-grup { background: #f8f9fa; border-radius: 16px; padding: 16px; margin-bottom: 20px; border-left: 4px solid #27ae60; }
+        .form-grup.son { border-left-color: #e74c3c; }
+        .form-grup h4 { color: #27ae60; margin-bottom: 12px; font-size: 0.9rem; }
+        .form-grup.son h4 { color: #e74c3c; }
+        .form-row { display: flex; gap: 16px; flex-wrap: wrap; }
+        .form-field { flex: 1; min-width: 160px; }
+        .form-field label { display: block; color: #6c757d; font-size: 0.75rem; margin-bottom: 6px; }
+        .form-field input { width: 100%; padding: 10px 12px; background: white; border: 1px solid #dee2e6; border-radius: 12px; font-size: 0.9rem; }
+        .fotoğraf-alani { margin-top: 12px; padding: 10px; background: #f0f4f8; border-radius: 12px; }
+        .foto-ekle-btn { background: #6c757d; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.7rem; }
+        .foto-onizleme { margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .foto-onizleme img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+        .foto-sil-btn { background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.65rem; }
+        .hesapla-btn { width: 100%; padding: 12px; background: linear-gradient(135deg, #e8c547, #d4a017); color: #1a1a2e; border: none; border-radius: 14px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+        .sonuc { background: #e8f8f5; border-radius: 12px; padding: 12px; margin-top: 16px; text-align: center; color: #27ae60; }
+        
+        .filtre-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; }
+        .filtre-bar select, .filtre-bar input, .filtre-bar button { padding: 8px 14px; border-radius: 12px; border: 1px solid #dee2e6; background: white; font-size: 0.85rem; }
+        .filtre-bar button { background: #e8c547; border: none; cursor: pointer; font-weight: 500; }
+        .sil-btn { background: #e74c3c !important; color: white !important; }
+        .excel-btn { background: #1e8449 !important; color: white !important; }
+        .sunu-btn { background: #9b59b6 !important; color: white !important; }
+        .zip-btn { background: #27ae60 !important; color: white !important; }
+        
+        .tablo-wrapper { overflow-x: auto; max-height: 500px; overflow-y: auto; border-radius: 16px; border: 1px solid #e9ecef; }
+        table { width: 100%; border-collapse: collapse; background: white; font-size: 0.85rem; }
+        th, td { padding: 12px 10px; text-align: center; border-bottom: 1px solid #e9ecef; }
+        th { background: #f8f9fa; color: #2c3e50; font-weight: 600; position: sticky; top: 0; }
+        .foto-btn { background: #e8c547; color: #1a1a2e; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.7rem; margin: 2px; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); }
+        .modal-content { margin: auto; display: block; max-width: 90%; max-height: 90%; margin-top: 50px; }
+        .close { position: absolute; top: 20px; right: 35px; color: white; font-size: 40px; cursor: pointer; }
+        .istatistik { background: #f8f9fa; border-radius: 12px; padding: 12px; margin-top: 16px; text-align: center; }
+        .empty-message { text-align: center; padding: 60px; color: #adb5bd; }
+        
+        .kayit-kartlari { display: flex; flex-direction: column; gap: 16px; max-height: 550px; overflow-y: auto; padding: 5px; }
+        .kayit-kart { background: white; border: 1px solid #e9ecef; border-radius: 20px; padding: 16px; }
+        .kart-header { display: flex; justify-content: space-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e9ecef; }
+        .kart-sayaç { font-weight: 700; color: #e8c547; font-size: 1rem; }
+        .kart-tarih { color: #6c757d; font-size: 0.8rem; }
+        .kart-body { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 12px; }
+        .kart-bilgi { flex: 2; }
+        .kart-bilgi-item { display: flex; margin-bottom: 8px; }
+        .kart-bilgi-label { width: 100px; font-weight: 600; color: #495057; }
+        .kart-fotolar { display: flex; gap: 10px; }
+        .kart-foto-btn { background: #e8c547; color: #1a1a2e; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.7rem; }
+        .kart-id { color: #adb5bd; font-size: 0.7rem; text-align: right; }
+        
+        .fatura-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-height: 550px; overflow-y: auto; padding: 5px; }
+        .fatura-kart { background: white; border: 1px solid #e9ecef; border-radius: 20px; padding: 16px; border-left: 4px solid #e8c547; }
+        .fatura-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .fatura-no { font-weight: 700; color: #e8c547; }
+        .fatura-tutar { font-size: 1.2rem; font-weight: 700; color: #27ae60; }
+        .fatura-bilgi { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+        .fatura-item { flex: 1; min-width: 100px; }
+        .fatura-label { font-size: 0.7rem; color: #6c757d; }
+        .fatura-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
+        .fatura-btn { background: #e74c3c; color: white; border: none; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: 0.7rem; }
+        .inline-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; padding: 16px; background: #f8f9fa; border-radius: 16px; align-items: flex-end; }
+        .fabrika-toplam-box { background: linear-gradient(135deg, #fff8e7, #fff3d4); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo-area"><div class="logo-icon">🧵</div><div class="logo-text"><h1>İLAY TEKSTİL</h1><p>Fabrika Sayaç Takip Sistemi</p></div></div>
+            <div class="badge">💡 Enerji Verimliliği | 📊 Dijital Dönüşüm</div>
+        </div>
+
+        <div class="main-card">
+            <div class="main-tabs">
+                <button class="main-tab-btn active" data-main="dogalgaz">🔥 Doğalgaz</button>
+                <button class="main-tab-btn" data-main="elektrik">⚡ Elektrik</button>
+                <button class="main-tab-btn" data-main="buhar">💨 Buhar</button>
+                <button class="main-tab-btn" data-main="su">💧 Su</button>
+            </div>
+
+            <!-- DOĞALGAZ -->
+            <div id="dogalgaz" class="main-tab-content active">
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" data-sub="dogalgaz-sayaç">📊 Sayaç Girişi</button>
+                    <button class="sub-tab-btn" data-sub="dogalgaz-kayit">📋 Kayıt Listesi</button>
+                    <button class="sub-tab-btn" data-sub="dogalgaz-tum">📂 Tüm Kayıtlar</button>
+                    <button class="sub-tab-btn" data-sub="dogalgaz-fabrika">🏭 Fabrika Toplam Tüketim</button>
+                </div>
+                <div id="dogalgaz-sayaç" class="sub-tab-content active"><div class="two-columns"><div class="sayaç-panel"><h3>Doğalgaz Sayaçları</h3><div id="dg-sayaç-btns"></div></div><div class="giris-panel" id="dg-giris-panel"><div class="empty-message">👈 Soldan bir sayaç seçin</div></div></div></div>
+                <div id="dogalgaz-kayit" class="sub-tab-content"><div class="filtre-bar"><select id="dg-filtre-sayaç"><option value="all">Tüm Sayaçlar</option></select><input type="date" id="dg-baslangic"><input type="date" id="dg-bitis"><button onclick="dgFiltrele()">🔍 Sorgula</button><button onclick="dgFiltreTemizle()">🗑️ Temizle</button><button onclick="dgTumKayitlariGoster()">🔄 Tümünü Göster</button><button onclick="dgTumuSil()" class="sil-btn">🗑️ Tüm Kayıtları Sil</button><button onclick="dgExcelAktar()" class="excel-btn">📊 Excel'e Aktar</button><button onclick="dgPowerPointOlustur()" class="sunu-btn">📸 PowerPoint</button><button onclick="dgZipIndir()" class="zip-btn">📦 Foto ZIP</button></div><div class="tablo-wrapper"><table id="dg-tablo"><thead><th>ID</th><th>İlk Tarih</th><th>İlk Endeks</th><th>Son Tarih</th><th>Son Endeks</th><th>Sayaç</th><th>Tüketim (m³)</th><th>Çarpanlı (Sm³)</th><th>Enerji (kWh)</th><th>Fotoğraflar</th></thead><tbody id="dg-tbody"><td colspan="10">Henüz kayıt yok</td></tbody></table></div><div class="istatistik" id="dg-istatistik">📊 Toplam kayıt: 0</div></div>
+                <div id="dogalgaz-tum" class="sub-tab-content"><div class="filtre-bar"><select id="dg-tum-filtre"><option value="all">Tüm Sayaçlar</option></select><input type="date" id="dg-tum-baslangic"><input type="date" id="dg-tum-bitis"><button onclick="dgKartFiltrele()">🔍 Sorgula</button><button onclick="dgKartTemizle()">🗑️ Temizle</button><button onclick="dgKartGoster()">🔄 Tümünü Göster</button></div><div id="dg-kartlar" class="kayit-kartlari"><div class="empty-message">Henüz kayıt yok</div></div><div class="istatistik" id="dg-tum-istatistik">📊 Toplam kayıt: 0</div></div>
+                <div id="dogalgaz-fabrika" class="sub-tab-content">
+                    <div class="fabrika-toplam-box"><div style="display:flex; justify-content:space-between;"><span>🏭 <strong>Fabrika Toplam Doğalgaz Tüketimi</strong></span><span style="font-size:1.5rem; font-weight:700; color:#e8c547;" id="dg-fabrika-toplam">0 Sm³</span></div><div style="margin-top:10px; color:#6c757d;">Tüm sayaçların çarpanlı tüketimleri toplamı (Sm³) ve enerji karşılığı (kWh)</div></div>
+                    <h3>📆 Dönem Faturaları</h3>
+                    <div class="inline-form"><div class="form-field"><label>Fatura Dönemi</label><input type="month" id="dg-fatura-donem"></div><div class="form-field"><label>Fatura No</label><input type="text" id="dg-fatura-no"></div><div class="form-field"><label>Fatura Tutarı (₺)</label><input type="number" id="dg-fatura-tutar" step="0.01"></div><div class="form-field"><label>Tüketim (kWh)</label><input type="number" id="dg-fatura-tuketim" step="0.01"></div><button onclick="dgFaturaEkle()" style="background:#e8c547; border:none; padding:10px 20px; border-radius:12px;">➕ Fatura Ekle</button></div>
+                    <div id="dg-fatura-listesi" class="fatura-grid"><div class="empty-message">Henüz fatura yok</div></div>
+                    <div class="istatistik" id="dg-fatura-istatistik">💰 Toplam Fatura Tutarı: 0 ₺ | Toplam Tüketim: 0 kWh</div>
+                </div>
+            </div>
+
+            <!-- DİĞER BÖLÜMLER (BASİT) -->
+            <div id="elektrik" class="main-tab-content"><div class="empty-message" style="padding:60px;">⚡ Elektrik bölümü hazırlanıyor...</div></div>
+            <div id="buhar" class="main-tab-content"><div class="empty-message" style="padding:60px;">💨 Buhar bölümü hazırlanıyor...</div></div>
+            <div id="su" class="main-tab-content"><div class="empty-message" style="padding:60px;">💧 Su bölümü hazırlanıyor...</div></div>
+        </div>
+    </div>
+
+    <div id="fotoModal" class="modal"><span class="close" onclick="closeModal()">&times;</span><img class="modal-content" id="modalImg"></div>
+
+    <script>
+        // ========== SABİTLER ==========
+        const SM3_TO_KWH = 10.64;
+        const dgSayaçlar = [
+            {no:1,ad:"Ana Sayaç-1",grup:"Ana Sayaçlar"},{no:2,ad:"Ana Sayaç-2",grup:"Ana Sayaçlar"},{no:3,ad:"Gaze",grup:"Ana Sayaçlar"},
+            {no:4,ad:"Buharlama-1",grup:"Buharlama"},{no:5,ad:"Buharlama-2",grup:"Buharlama"},
+            {no:6,ad:"Dijital-1",grup:"Dijital"},{no:7,ad:"Dijital-2",grup:"Dijital"},{no:8,ad:"Sp-1",grup:"Dijital"},
+            {no:9,ad:"Buhar Kazanı",grup:"Buhar Kazanı"},
+            {no:10,ad:"Ram-2",grup:"Ram"},{no:11,ad:"Ram-3",grup:"Ram"},{no:12,ad:"Ram-4",grup:"Ram"},{no:13,ad:"Ram-5",grup:"Ram"},{no:14,ad:"Ram-6",grup:"Ram"},
+            {no:15,ad:"Rotasyon Baskı-2",grup:"Rotasyon"},{no:16,ad:"Rotasyon Baskı-3",grup:"Rotasyon"},
+            {no:17,ad:"Tumbler",grup:"Tumbler"},{no:18,ad:"Yemekhane",grup:"Yemekhane"}
+        ];
+
+        let dgKayitlar = [], dgSonEndeksler = {}, dgCarpanlar = {};
+
+        // Yardımcı
+        function dgAd(no){let b=dgSayaçlar.find(s=>s.no===no);return b?b.ad:`Sayaç #${no}`;}
+        function base64ToBlob(b){return new Promise((r,j)=>{try{const a=b.split(','),m=a[0].match(/:(.*?);/)[1],bstr=atob(a[1]),n=bstr.length,u8=new Uint8Array(n);while(n--)u8[n]=bstr.charCodeAt(n);r(new Blob([u8],{type:m}));}catch(e){j(e);}});}
+        function showFoto(b){document.getElementById('modalImg').src=b;document.getElementById('fotoModal').style.display='block';}
+        function closeModal(){document.getElementById('fotoModal').style.display='none';}
+
+        // Veri işlemleri
+        function dgYukle(){
+            let a=localStorage.getItem('dg_kayit');if(a)dgKayitlar=JSON.parse(a);
+            let b=localStorage.getItem('dg_son');if(b)dgSonEndeksler=JSON.parse(b);
+            let c=localStorage.getItem('dg_carpan');if(c)dgCarpanlar=JSON.parse(c);
+            dgGoster();dgKartGoster();dgFabrikaToplamGuncelle();dgFaturaListele();
+        }
+        function dgKaydet(){localStorage.setItem('dg_kayit',JSON.stringify(dgKayitlar));localStorage.setItem('dg_son',JSON.stringify(dgSonEndeksler));localStorage.setItem('dg_carpan',JSON.stringify(dgCarpanlar));dgFabrikaToplamGuncelle();}
+        function dgCarpanAl(n){return dgCarpanlar[n]||1;}
+        function dgCarpanKaydet(n,d){dgCarpanlar[n]=d;dgKaydet();}
+        function dgSonAl(n){return dgSonEndeksler[n]||null;}
+
+        function dgEkle(no,it,ie,st,se,t,tc,ifoto,sfoto){
+            let id=dgKayitlar.length>0?Math.max(...dgKayitlar.map(k=>k.id))+1:1;
+            let tuketimKwh = tc * SM3_TO_KWH;
+            dgKayitlar.unshift({id,ilkTarih:it,ilkEndeks:ie,sonTarih:st,sonEndeks:se,sayaçNo:no,tuketim:t,tuketimSm3:tc,tuketimKwh:tuketimKwh,ilkFoto:ifoto,sonFoto:sfoto,kayitSaati:new Date().toLocaleTimeString('tr-TR')});
+            dgSonEndeksler[no]={endeks:se,tarih:st};
+            dgKaydet();dgGoster();dgKartGoster();
+        }
+
+        function dgGetFiltrelenmis(){
+            let f=document.getElementById('dg-filtre-sayaç')?.value||'all',b=document.getElementById('dg-baslangic')?.value||'',bt=document.getElementById('dg-bitis')?.value||'';
+            let k=[...dgKayitlar];
+            if(f!=='all')k=k.filter(x=>x.sayaçNo===parseInt(f));
+            if(b)k=k.filter(x=>x.sonTarih>=b);
+            if(bt)k=k.filter(x=>x.sonTarih<=bt);
+            return k;
+        }
+
+        function dgGoster(){
+            let k=dgGetFiltrelenmis();
+            let tbody=document.getElementById('dg-tbody');
+            if(k.length===0){tbody.innerHTML='<td colspan="10">Kayıt yok</td>';document.getElementById('dg-istatistik').innerHTML='📊 Toplam kayıt: 0';return;}
+            tbody.innerHTML='';let topSm3=0,topKwh=0;
+            k.forEach(x=>{topSm3+=x.tuketimSm3;topKwh+=x.tuketimKwh;
+                tbody.innerHTML+=`<tr><td>${x.id}</td><td>${x.ilkTarih}</td><td>${x.ilkEndeks.toFixed(2)}</td><td>${x.sonTarih}</td><td>${x.sonEndeks.toFixed(2)}</td><td>${dgAd(x.sayaçNo)}</td><td>${x.tuketim.toFixed(2)}</td><td style="color:#27ae60;">${x.tuketimSm3.toFixed(2)}</td><td style="color:#e8c547;">${x.tuketimKwh.toFixed(2)}</td><td>${x.ilkFoto?`<button class="foto-btn" onclick="showFoto('${x.ilkFoto}')">📷 İlk</button>`:''}${x.sonFoto?`<button class="foto-btn" onclick="showFoto('${x.sonFoto}')">📷 Son</button>`:''}</td></tr>`});
+            document.getElementById('dg-istatistik').innerHTML=`📊 Toplam kayıt: ${k.length} | Toplam Sm³: ${topSm3.toFixed(2)} | Toplam kWh: ${topKwh.toFixed(2)}`;
+        }
+
+        function dgKartGoster(){
+            let f=document.getElementById('dg-tum-filtre')?.value||'all',b=document.getElementById('dg-tum-baslangic')?.value||'',bt=document.getElementById('dg-tum-bitis')?.value||'';
+            let k=[...dgKayitlar];
+            if(f!=='all')k=k.filter(x=>x.sayaçNo===parseInt(f));
+            if(b)k=k.filter(x=>x.sonTarih>=b);
+            if(bt)k=k.filter(x=>x.sonTarih<=bt);
+            let c=document.getElementById('dg-kartlar');
+            if(k.length===0){c.innerHTML='<div class="empty-message">Henüz kayıt yok</div>';document.getElementById('dg-tum-istatistik').innerHTML='📊 Toplam kayıt: 0';return;}
+            c.innerHTML='';let topSm3=0,topKwh=0;
+            k.forEach(x=>{topSm3+=x.tuketimSm3;topKwh+=x.tuketimKwh;
+                c.innerHTML+=`<div class="kayit-kart"><div class="kart-header"><span class="kart-sayaç">🔥 ${dgAd(x.sayaçNo)}</span><span class="kart-tarih">📅 ${x.sonTarih} | 🕐 ${x.kayitSaati||'—'}</span></div><div class="kart-body"><div class="kart-bilgi"><div class="kart-bilgi-item"><span class="kart-bilgi-label">İlk Okuma:</span><span>${x.ilkTarih} → ${x.ilkEndeks.toFixed(2)} m³</span></div><div class="kart-bilgi-item"><span class="kart-bilgi-label">Son Okuma:</span><span>${x.sonTarih} → ${x.sonEndeks.toFixed(2)} m³</span></div><div class="kart-bilgi-item"><span class="kart-bilgi-label">Normal:</span><span>${x.tuketim.toFixed(2)} m³</span></div><div class="kart-bilgi-item"><span class="kart-bilgi-label">Çarpanlı (Sm³):</span><span style="color:#27ae60;">${x.tuketimSm3.toFixed(2)} Sm³</span></div><div class="kart-bilgi-item"><span class="kart-bilgi-label">Enerji (kWh):</span><span style="color:#e8c547;">${x.tuketimKwh.toFixed(2)} kWh</span></div><div class="kart-bilgi-item"><span class="kart-bilgi-label">Çarpan:</span><span>${dgCarpanAl(x.sayaçNo)}</span></div></div><div class="kart-fotolar">${x.ilkFoto?`<button class="kart-foto-btn" onclick="showFoto('${x.ilkFoto}')">📷 İlk Okuma</button>`:''}${x.sonFoto?`<button class="kart-foto-btn" onclick="showFoto('${x.sonFoto}')">📷 Son Okuma</button>`:''}</div></div><div class="kart-id">ID: ${x.id}</div></div>`});
+            document.getElementById('dg-tum-istatistik').innerHTML=`📊 Toplam kayıt: ${k.length} | Toplam Sm³: ${topSm3.toFixed(2)} | Toplam kWh: ${topKwh.toFixed(2)}`;
+        }
+
+        function dgFabrikaToplamGuncelle(){
+            let toplamSm3 = dgKayitlar.reduce((s,k)=>s+(k.tuketimSm3||0),0);
+            let toplamKwh = toplamSm3 * SM3_TO_KWH;
+            document.getElementById('dg-fabrika-toplam').innerHTML = `${toplamSm3.toFixed(2)} Sm³ (${toplamKwh.toFixed(2)} kWh)`;
+        }
+
+        // Faturalar
+        function dgFaturaEkle(){
+            let donem=document.getElementById('dg-fatura-donem').value,no=document.getElementById('dg-fatura-no').value,tutar=document.getElementById('dg-fatura-tutar').value,tuketim=document.getElementById('dg-fatura-tuketim').value;
+            if(!donem||!tutar||!tuketim){alert('Dönem, Tutar ve Tüketim girin!');return;}
+            let f=JSON.parse(localStorage.getItem('dg_faturalar')||'[]');
+            f.unshift({id:Date.now(),donem,no,tutar:parseFloat(tutar),tuketimKwh:parseFloat(tuketim),eklenme:new Date().toLocaleString('tr-TR')});
+            localStorage.setItem('dg_faturalar',JSON.stringify(f));
+            dgFaturaListele();
+            document.getElementById('dg-fatura-donem').value='';document.getElementById('dg-fatura-no').value='';document.getElementById('dg-fatura-tutar').value='';document.getElementById('dg-fatura-tuketim').value='';
+        }
+        function dgFaturaSil(id){
+            let f=JSON.parse(localStorage.getItem('dg_faturalar')||'[]');
+            f=f.filter(x=>x.id!==id);
+            localStorage.setItem('dg_faturalar',JSON.stringify(f));
+            dgFaturaListele();
+        }
+        function dgFaturaListele(){
+            let f=JSON.parse(localStorage.getItem('dg_faturalar')||'[]');
+            let c=document.getElementById('dg-fatura-listesi');
+            if(f.length===0){c.innerHTML='<div class="empty-message">Henüz fatura yok</div>';document.getElementById('dg-fatura-istatistik').innerHTML='💰 Toplam: 0 ₺ | Tüketim: 0 kWh';return;}
+            c.innerHTML='';let topTutar=0,topTuketim=0;
+            f.forEach(x=>{topTutar+=x.tutar;topTuketim+=x.tuketimKwh;
+                c.innerHTML+=`<div class="fatura-kart"><div class="fatura-header"><span class="fatura-no">📄 ${x.no||'Fatura'}</span><span class="fatura-tutar">${x.tutar.toFixed(2)} ₺</span></div><div class="fatura-bilgi"><div class="fatura-item"><div class="fatura-label">Dönem</div><div>${x.donem}</div></div><div class="fatura-item"><div class="fatura-label">Tüketim (kWh)</div><div>${x.tuketimKwh.toFixed(2)}</div></div><div class="fatura-item"><div class="fatura-label">Eklenme</div><div>${x.eklenme}</div></div></div><div class="fatura-actions"><button class="fatura-btn" onclick="dgFaturaSil(${x.id})">🗑️ Sil</button></div></div>`});
+            document.getElementById('dg-fatura-istatistik').innerHTML=`💰 Toplam Fatura Tutarı: ${topTutar.toFixed(2)} ₺ | Toplam Tüketim: ${topTuketim.toFixed(2)} kWh`;
+        }
+
+        // Excel, PowerPoint, ZIP
+        function dgExcelAktar(){
+            let k=dgGetFiltrelenmis();
+            if(k.length===0){alert('Veri yok!');return;}
+            let data=[["ID","İlk Tarih","İlk Endeks","Son Tarih","Son Endeks","Sayaç","Normal (m³)","Sm³","kWh","Çarpan"]];
+            k.forEach(x=>{data.push([x.id,x.ilkTarih,x.ilkEndeks,x.sonTarih,x.sonEndeks,dgAd(x.sayaçNo),x.tuketim,x.tuketimSm3,x.tuketimKwh,dgCarpanAl(x.sayaçNo)])});
+            let ws=XLSX.utils.aoa_to_sheet(data);let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Doğalgaz");
+            XLSX.writeFile(wb,`Dogalgaz_${new Date().toISOString().slice(0,10)}.xlsx`);
+            alert(`${k.length} kayıt aktarıldı!`);
+        }
+        async function dgPowerPointOlustur(){
+            let k=dgGetFiltrelenmis();
+            let slaytlar=[];
+            k.forEach(x=>{if(x.ilkFoto)slaytlar.push({foto:x.ilkFoto,baslik:`${dgAd(x.sayaçNo)} - ${x.ilkTarih}`,tur:"İLK OKUMA",endeks:`${x.ilkEndeks.toFixed(2)} m³ → ${x.tuketimSm3.toFixed(2)} Sm³ (${x.tuketimKwh.toFixed(2)} kWh)`});
+            if(x.sonFoto)slaytlar.push({foto:x.sonFoto,baslik:`${dgAd(x.sayaçNo)} - ${x.sonTarih}`,tur:"SON OKUMA",endeks:`${x.sonEndeks.toFixed(2)} m³ → ${x.tuketimSm3.toFixed(2)} Sm³ (${x.tuketimKwh.toFixed(2)} kWh)`})});
+            if(slaytlar.length===0){alert('Fotoğraf yok!');return;}
+            let PptxGenJS=window.PptxGenJS,pptx=new PptxGenJS(),slide=pptx.addSlide();
+            slide.addText("DOĞALGAZ FOTOĞRAF RAPORU",{x:0.5,y:1.5,w:9,h:1,fontSize:28,bold:true,align:"center"});
+            for(let i=0;i<slaytlar.length;i++){let s=slaytlar[i];slide=pptx.addSlide();slide.addText(s.baslik,{x:0.5,y:0.2,w:9,h:0.6,fontSize:20,bold:true,align:"center"});slide.addText(s.tur,{x:0.5,y:0.85,w:9,h:0.4,fontSize:14,color:s.tur==="İLK OKUMA"?"27ae60":"e74c3c",align:"center",bold:true});try{slide.addImage({data:s.foto,x:1.5,y:1.4,w:7,h:4.2});}catch(e){}slide.addText(s.endeks,{x:0.5,y:5.8,w:9,h:0.4,fontSize:12,align:"center"});}
+            pptx.writeFile({fileName:`Dogalgaz_Fotograflar_${new Date().toISOString().slice(0,10)}.pptx`});alert(`PowerPoint oluşturuldu!`);
+        }
+        async function dgZipIndir(){
+            let k=dgGetFiltrelenmis(),fl=[];
+            k.forEach(x=>{if(x.ilkFoto)fl.push({data:x.ilkFoto,ad:`${dgAd(x.sayaçNo)}_${x.ilkTarih}_ILK.jpg`});if(x.sonFoto)fl.push({data:x.sonFoto,ad:`${dgAd(x.sayaçNo)}_${x.sonTarih}_SON.jpg`})});
+            if(fl.length===0){alert('Fotoğraf yok!');return;}
+            let JSZip=window.JSZip,zip=new JSZip();
+            for(let f of fl){try{let blob=await base64ToBlob(f.data);zip.file(f.ad,blob);}catch(e){}}
+            let content=await zip.generateAsync({type:"blob"}),link=document.createElement('a');
+            link.href=URL.createObjectURL(content);link.download=`Dogalgaz_Fotograflar_${new Date().toISOString().slice(0,10)}.zip`;link.click();alert(`${fl.length} fotoğraf ZIP indirildi!`);
+        }
+
+        // Filtre fonksiyonları
+        function dgFiltrele(){dgGoster();}
+        function dgFiltreTemizle(){document.getElementById('dg-baslangic').value='';document.getElementById('dg-bitis').value='';dgGoster();}
+        function dgTumKayitlariGoster(){document.getElementById('dg-filtre-sayaç').value='all';dgGoster();}
+        function dgTumuSil(){if(confirm('TÜM kayıtlar silinsin?')){dgKayitlar=[];dgSonEndeksler={};dgKaydet();dgGoster();dgKartGoster();alert('Silindi!');}}
+        function dgKartFiltrele(){dgKartGoster();}
+        function dgKartTemizle(){document.getElementById('dg-tum-baslangic').value='';document.getElementById('dg-tum-bitis').value='';document.getElementById('dg-tum-filtre').value='all';dgKartGoster();}
+
+        // Sayaç butonları ve giriş
+        let aktifDg=null,gDgIlk=null,gDgSon=null;
+        function dgBtnYap(){
+            let c=document.getElementById('dg-sayaç-btns');c.innerHTML='';
+            let gruplar={};dgSayaçlar.forEach(s=>{if(!gruplar[s.grup])gruplar[s.grup]=[];gruplar[s.grup].push(s);});
+            for(let[grupAdi,sayaçlar]of Object.entries(gruplar)){
+                let gDiv=document.createElement('div');gDiv.className='sayaç-grup';
+                gDiv.innerHTML=`<div class="sayaç-grup-baslik">📁 ${grupAdi}</div>`;
+                sayaçlar.forEach(s=>{let btn=document.createElement('div');btn.className='sayaç-item';btn.innerHTML=`🔥 ${s.ad}`;btn.onclick=()=>dgSec(s.no);gDiv.appendChild(btn);});
+                c.appendChild(gDiv);
+            }
+        }
+        function dgSec(no){
+            aktifDg=no;gDgIlk=null;gDgSon=null;
+            document.querySelectorAll('#dg-sayaç-btns .sayaç-item').forEach(b=>b.classList.remove('active'));event.target.classList.add('active');
+            let son=dgSonAl(no),carpan=dgCarpanAl(no),bugun=new Date().toISOString().split('T')[0],p=document.getElementById('dg-giris-panel');
+            p.innerHTML=`<div class="sayaç-baslik">${dgAd(no)}</div><div class="carpan-bilgi"><span>🔢 Çarpan: ${carpan} (m³ → Sm³)</span><button class="carpan-btn" onclick="dgCarpanDegistir(${no})">✏️ Değiştir</button></div>
+                <div class="form-grup"><h4>📌 İLK ENDEKS</h4><div class="form-row"><div class="form-field"><label>Tarih</label><input type="date" id="dg-ilk-tarih" value="${son?son.tarih:bugun}"></div><div class="form-field"><label>Endeks (m³)</label><input type="number" id="dg-ilk-endeks" step="0.01" value="${son?son.endeks:''}"></div></div><div class="fotoğraf-alani"><button class="foto-ekle-btn" onclick="dgFotoEkle('ilk')">📷 Fotoğraf Ekle</button><div id="dg-ilk-foto"></div></div></div>
+                <div class="form-grup son"><h4>🎯 SON ENDEKS</h4><div class="form-row"><div class="form-field"><label>Tarih</label><input type="date" id="dg-son-tarih" value="${bugun}"></div><div class="form-field"><label>Endeks (m³)</label><input type="number" id="dg-son-endeks" step="0.01"></div></div><div class="fotoğraf-alani"><button class="foto-ekle-btn" onclick="dgFotoEkle('son')">📷 Fotoğraf Ekle</button><div id="dg-son-foto"></div></div></div>
+                <button class="hesapla-btn" onclick="dgHesap(${no})">🚀 HESAPLA VE KAYDET</button><div id="dg-sonuc" class="sonuc" style="display:none;"></div>`;
+        }
+        function dgFotoEkle(tip){let inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=e=>{let f=e.target.files[0];if(f){let r=new FileReader();r.onload=ev=>{let b64=ev.target.result;if(tip==='ilk'){gDgIlk=b64;document.getElementById('dg-ilk-foto').innerHTML=`<img src="${b64}"><button class="foto-sil-btn" onclick="dgFotoSil('ilk')">🗑️</button>`;}else{gDgSon=b64;document.getElementById('dg-son-foto').innerHTML=`<img src="${b64}"><button class="foto-sil-btn" onclick="dgFotoSil('son')">🗑️</button>`;}};r.readAsDataURL(f);}};inp.click();}
+        function dgFotoSil(tip){if(tip==='ilk'){gDgIlk=null;document.getElementById('dg-ilk-foto').innerHTML='';}else{gDgSon=null;document.getElementById('dg-son-foto').innerHTML='';}}
+        function dgCarpanDegistir(no){let m=dgCarpanAl(no),y=prompt(`Çarpan değeri (m³ → Sm³)\nMevcut: ${m}`,m);if(y&&!isNaN(y)&&parseFloat(y)>0){dgCarpanKaydet(no,parseFloat(y));if(aktifDg===no)dgSec(no);}}
+        function dgHesap(no){
+            let it=document.getElementById('dg-ilk-tarih').value,ie=parseFloat(document.getElementById('dg-ilk-endeks').value),st=document.getElementById('dg-son-tarih').value,se=parseFloat(document.getElementById('dg-son-endeks').value);
+            if(!it||!st)return alert('Tarihleri girin!');if(isNaN(ie)||isNaN(se))return alert('Endeksleri girin!');if(se<ie)return alert('Son endeks ilk endeksten küçük!');if(it>st)return alert('İlk tarih son tarihten büyük!');
+            let c=dgCarpanAl(no),t=se-ie,tc=t*c;
+            dgEkle(no,it,ie,st,se,t,tc,gDgIlk,gDgSon);
+            let sd=document.getElementById('dg-sonuc');sd.style.display='block';
+            sd.innerHTML=`✅ Kaydedildi! ${t.toFixed(2)} m³ → ${tc.toFixed(2)} Sm³ → ${(tc*SM3_TO_KWH).toFixed(2)} kWh`;
+            setTimeout(()=>sd.style.display='none',3000);dgSec(no);
+        }
+        function dgDropdown(){
+            let s=document.getElementById('dg-filtre-sayaç'),s2=document.getElementById('dg-tum-filtre');
+            s.innerHTML='<option value="all">Tüm Sayaçlar</option>';s2.innerHTML='<option value="all">Tüm Sayaçlar</option>';
+            dgSayaçlar.forEach(x=>{s.innerHTML+=`<option value="${x.no}">${x.ad}</option>`;s2.innerHTML+=`<option value="${x.no}">${x.ad}</option>`;});
+        }
+
+        // Alt sekme ve ana sekme geçişleri
+        function initSubTabs(prefix){
+            document.querySelectorAll(`#${prefix} .sub-tab-btn`).forEach(b=>{
+                b.addEventListener('click',()=>{let id=b.getAttribute('data-sub');
+                document.querySelectorAll(`#${prefix} .sub-tab-btn`).forEach(x=>x.classList.remove('active'));
+                document.querySelectorAll(`#${prefix} .sub-tab-content`).forEach(x=>x.classList.remove('active'));
+                b.classList.add('active');document.getElementById(id).classList.add('active');
+                if(id===`${prefix}-fabrika`){dgFaturaListele();dgFabrikaToplamGuncelle();}});
+            });
+        }
+        initSubTabs('dogalgaz');
+        document.querySelectorAll('.main-tab-btn').forEach(b=>{
+            b.addEventListener('click',()=>{let id=b.getAttribute('data-main');
+            document.querySelectorAll('.main-tab-btn').forEach(x=>x.classList.remove('active'));
+            document.querySelectorAll('.main-tab-content').forEach(x=>x.classList.remove('active'));
+            b.classList.add('active');document.getElementById(id).classList.add('active');});
+        });
+
+        dgYukle();dgBtnYap();dgDropdown();dgGoster();dgKartGoster();dgFaturaListele();
+    </script>
+</body>
+</html>
